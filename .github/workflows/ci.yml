@@ -1,0 +1,16 @@
+name: validate
+on: [push, pull_request]
+jobs:
+  runtime-check:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        python: ['3.8', '3.9', '3.11', '3.13']
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Smoke-check the installed Skill entry point
+        run: python skills/other-history/scripts/read_history.py sources --json
