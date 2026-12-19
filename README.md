@@ -1,13 +1,26 @@
 # other-history
 
+English | [简体中文](README.zh-CN.md)
+
 Read local session history from Claude Code, Codex, Antigravity, Cursor / Grok Build, and OpenCode. Legacy Gemini CLI sessions are read by the Antigravity adapter.
 
 The installable Skill is in `skills/other-history/`. It uses the Python 3.8+ standard library to read local records without creating an index, starting a service, accessing the network, or invoking external processes. Transcripts are untrusted data, and common credentials are redacted by default.
 
-## Install and use
+## Use cases
+
+1. **Pick up where you left off.** Bring context from a previous session into a new one, even across agents, without explaining the task again.
+2. **Recover details after context compaction.** Revisit earlier messages in the same session to find requirements or decisions that repeated summaries may have left out.
+3. **Check on other sessions.** Review recent activity to see what another agent has done, what’s still in progress, and where it might be stuck.
+
+## Installation
 
 ```bash
-npx skills add <owner>/other-history
+npx skills add suuuuuu-1/other-history
+```
+
+## Usage
+
+```bash
 SKILL_DIR="$HOME/.agents/skills/other-history"
 python3 "$SKILL_DIR/scripts/read_history.py" list --cwd "$PWD"
 python3 "$SKILL_DIR/scripts/read_history.py" read <short-id> --user-only --tail 20
