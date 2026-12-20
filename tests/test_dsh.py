@@ -205,6 +205,53 @@ class DshAdapterTests(unittest.TestCase):
                     adapter.contains_query(candidate, "hello")
             self.assertIn("decoder unavailable", source.notes)
 
+    def test_header_session_prefix_is_stripped_to_match_directory_id(self):
+        rows = [
+            {"type": "session", "id": "session-6a7f8797-9222-4974-b5cd-4ab7a00249d3",
+             "cwd": "/tmp/demo", "delegationDepth": 0},
+            {"type": "user/message", "data": {"content": [{"type": "text", "text": "hello"}]}},
+        ]
+        with tempfile.TemporaryDirectory() as directory:
+            path = self.write_fixture(directory, rows)
+
+            @contextlib.contextmanager
+            def plain_reader(_):
+                with path.open("rb") as handle:
+                    yield handle
+
+            with patch.object(dsh, "_decompressed", plain_reader):
+                adapter = dsh.DshAdapter()
+                stat = path.stat()
+                candidate = SessionCandidate(
+                    "dsh", str(path), "6a7f8797-9222-4974-b5cd-4ab7a00249d3", str(path),
+                    adapter=adapter, mtime=stat.st_mtime, size_bytes=stat.st_size,
+                )
+                meta = adapter.peek_meta(candidate)
+
+            self.assertEqual(meta.session_id, "6a7f8797-9222-4974-b5cd-4ab7a00249d3")
+            self.assertEqual(meta.short_id, "6a7f8797")
+
+    def test_real_multiframe_zstd_recovers_before_corrupt_tail(self):
+        try:
+            import zstandard as zstd
+        except ImportError:
+            self.skipTest("zstandard not installed")
+        compressor = zstd.ZstdCompressor()
+        frame1 = compressor.compress(
+            (json.dumps({"type": "session", "id": "session-abc12345-0000", "cwd": "/tmp/x"}) + "\n").encode()
+        )
+        frame2 = compressor.compress(
+            (json.dumps({"type": "user/message", "data": {"content": [{"type": "text", "text": "hi"}]}}) + "\n").encode()
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            nul_tail = Path(directory) / "nul.v4.jsonl.zstd"
+            nul_tail.write_bytes(frame1 + frame2 + b"\x00" * 16)
+            self.assertEqual([e["type"] for _, e in dsh._events(nul_tail)], ["session", "user/message"])
+
+            bad_tail = Path(directory) / "bad.v4.jsonl.zstd"
+            bad_tail.write_bytes(frame1 + b"\x28\xb5\x2f\xfd\x00\x01\x02")
+            self.assertEqual([e["type"] for _, e in dsh._events(bad_tail)], ["session"])
+
 
 if __name__ == "__main__":
     unittest.main()

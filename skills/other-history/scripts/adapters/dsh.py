@@ -179,7 +179,7 @@ def _make_reader(raw):
     raise DshCompressionUnavailable()
 
 
-def _decoder_available():
+def _zstd_module():
     for name in ("compression.zstd", "zstandard", "pyzstd", "backports.zstd"):
         try:
             module = importlib.import_module(name)
@@ -187,8 +187,13 @@ def _decoder_available():
             continue
         if any(getattr(module, attr, None) is not None
                for attr in ("ZstdDecompressor", "ZstdFile", "decompress")):
-            return name
-    return None
+            return name, module
+    return None, None
+
+
+def _decoder_available():
+    name, _ = _zstd_module()
+    return name
 
 
 @contextmanager
@@ -204,11 +209,82 @@ def _decompressed(path):
                 pass
 
 
+def _iter_valid_frames(path):
+    _, module = _zstd_module()
+    if module is None:
+        return
+    decompressor_cls = getattr(module, "ZstdDecompressor", None)
+    if decompressor_cls is None:
+        return
+    try:
+        data = Path(path).read_bytes()
+    except OSError:
+        return
+    pos, total = 0, len(data)
+    while pos + 4 <= total and data[pos:pos + 4] == b"\x28\xb5\x2f\xfd":
+        instance = decompressor_cls()
+        factory = getattr(instance, "decompressobj", None)
+        if factory is None:
+            return
+        obj = factory()
+        try:
+            chunk = obj.decompress(data[pos:])
+        except Exception as exc:
+            if type(exc).__name__ == "ZstdError" or isinstance(exc, (OSError, EOFError)):
+                return
+            raise
+        if chunk:
+            yield chunk
+        unused = getattr(obj, "unused_data", b"")
+        if not unused:
+            return
+        next_pos = total - len(unused)
+        if next_pos <= pos:
+            return
+        pos = next_pos
+
+
+def _parse_event_lines(chunks, start_line=1, limit=None):
+    buffer = b""
+    line_number = start_line - 1
+    for chunk in chunks:
+        buffer += chunk
+        while True:
+            idx = buffer.find(b"\n")
+            if idx < 0:
+                break
+            raw = buffer[:idx].rstrip(b"\x00\r\n")
+            buffer = buffer[idx + 1:]
+            line_number += 1
+            if not raw:
+                continue
+            try:
+                event = json.loads(raw.decode("utf-8", "replace"))
+            except (ValueError, TypeError):
+                continue
+            if isinstance(event, dict):
+                yield line_number, event
+                if limit and line_number >= limit:
+                    return
+    raw = buffer.rstrip(b"\x00\r\n")
+    if raw:
+        line_number += 1
+        try:
+            event = json.loads(raw.decode("utf-8", "replace"))
+        except (ValueError, TypeError):
+            return
+        if isinstance(event, dict):
+            yield line_number, event
+
+
 def _events(path, limit=None):
+    emitted = 0
+    truncated = False
     try:
         with _decompressed(path) as reader:
             stream = reader if isinstance(reader, (io.BufferedIOBase, io.BytesIO)) else io.BufferedReader(reader)
             for line_number, raw in enumerate(stream, 1):
+                emitted = line_number
                 raw = raw.rstrip(b"\x00\r\n")
                 if not raw:
                     continue
@@ -219,11 +295,20 @@ def _events(path, limit=None):
                 if isinstance(event, dict):
                     yield line_number, event
                     if limit and line_number >= limit:
-                        break
+                        return
     except DshCompressionUnavailable:
         raise
-    except OSError:
-        return
+    except (OSError, EOFError):
+        truncated = True
+    except Exception as exc:
+        if type(exc).__name__ == "ZstdError":
+            truncated = True
+        else:
+            raise
+    if truncated:
+        for line_number, event in _parse_event_lines(_iter_valid_frames(path), limit=limit):
+            if line_number > emitted:
+                yield line_number, event
 
 
 def _session_info(events):
@@ -250,9 +335,13 @@ def _session_info(events):
     return info, title, users, count, native_turn_count
 
 
+def _normalize_session_id(value):
+    text = str(value or "")
+    return text[8:] if text.startswith("session-") else text
+
+
 def _session_id(path):
-    name = path.parent.name
-    return name[8:] if name.startswith("session-") else name
+    return _normalize_session_id(path.parent.name)
 
 
 def _project_name(cwd, path):
@@ -344,7 +433,8 @@ class DshAdapter(BaseAdapter):
             title = event_title or title
             if count is None and len(preview) < _PREVIEW_EVENTS:
                 count = native_count or event_count
-            sid, cwd = info.get("id") or sid, normalize_cwd(info.get("cwd")) or cwd
+            header_id = _normalize_session_id(info.get("id")) if info.get("id") else ""
+            sid, cwd = header_id or sid, normalize_cwd(info.get("cwd")) or cwd
         except DshCompressionUnavailable:
             pass
         delegation = info.get("delegationDepth")
