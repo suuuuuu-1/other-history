@@ -1,5 +1,6 @@
 import hashlib
 import os
+import re
 from pathlib import Path
 
 from scripts.adapters import ADAPTERS
@@ -91,7 +92,7 @@ def discover_all_sessions(agents=None, exclude_agents=None, include_subagents=Fa
     candidates = _metadata(_candidates(agents, exclude_agents))
     if include_subagents:
         return candidates
-    return [c for c in candidates if not (c.agent == 'codex' and c.meta.is_subagent)]
+    return [c for c in candidates if not c.meta.is_subagent]
 
 
 def _direct_candidate(path, name, sid=None, locator=None):
@@ -129,12 +130,16 @@ def resolve_session(spec, agents=None):
             name = 'claude-code'
         elif 'opencode' in parts:
             name = 'opencode'
+        elif re.fullmatch(r'session\.v\d+\.jsonl\.zstd', path.name):
+            name = 'dsh'
         else:
             name = None
         if name in ADAPTERS and path.suffix != '.db' and (not agents or name in agents):
             sid = native_id(path) if name == 'codex' else None
             if name == 'antigravity' and path.name == 'transcript.jsonl' and len(path.parents) > 2:
                 sid = path.parents[2].name
+            if name == 'dsh' and path.parent.name.startswith('session-'):
+                sid = path.parent.name[8:]
             return _direct_candidate(path, name, sid)
         raise SessionNotFoundError(spec)
     # Claude 的 sessionId 可能与文件名不同，其余适配器能在预览前缩小范围。

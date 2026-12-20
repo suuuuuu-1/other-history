@@ -9,8 +9,18 @@
 | `cursor` Desktop | `~/.cursor/projects/*/agent-transcripts/**/*.jsonl` | `CURSOR_HOME` |
 | `cursor` Grok Build CLI | `~/.grok/agent-host/sessions/<session-id>/session.sqlite` | `GROK_HOME` |
 | `opencode` | `~/.local/share/opencode/opencode*.db` | `OPENCODE_DB`, `XDG_DATA_HOME` |
+| `dsh` | `~/.dsh/sessions/*/session-*/session.v*.jsonl.zstd` | `DSH_HOME` |
 
 Use `sources --json` to check the actual paths and session counts for the current clients. Add extra directories with `OTHER_HISTORY_DIRS`. Separate multiple paths with the platform's path separator.
+
+## DeepSeek Harness
+
+The dsh adapter reads append-only `session.v3.jsonl.zstd` and
+`session.v4.jsonl.zstd` logs. If both versions exist for one session directory,
+the newest version is selected. Reading requires a Zstandard decoder available
+to Python. Python 3.14 provides `compression.zstd`. Older Python versions can
+use an optional `zstandard`, `pyzstd`, or `backports.zstd` package. The reader
+does not invoke the `zstd` command, start dsh, or access the network.
 
 ## Grok Build
 

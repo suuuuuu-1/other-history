@@ -10,6 +10,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from scripts.adapters import ADAPTERS
+from scripts.adapters.dsh import DshCompressionUnavailable
 from scripts.core.discovery import (
     AmbiguousSessionError, SessionNotFoundError, cwd_matches,
     discover_all_sessions, parse_extra_dirs, resolve_session,
@@ -124,7 +125,23 @@ def _list(args):
         return _overview(candidates, args)
     if args.query:
         query = args.query.lower()
-        candidates = [c for c in candidates if _matches(c, query)]
+        matches, dsh_decoder_unavailable = [], False
+        for candidate in candidates:
+            try:
+                if _matches(candidate, query):
+                    matches.append(candidate)
+            except DshCompressionUnavailable:
+                if candidate.agent != 'dsh':
+                    raise
+                dsh_decoder_unavailable = True
+        if dsh_decoder_unavailable:
+            message = ('dsh body search needs a Zstandard decoder; those sessions were skipped '
+                       'while searching other agents')
+            if args.agent and set(args.agent) == {'dsh'}:
+                print(f'error: {message}', file=sys.stderr)
+                return 2
+            print(f'warning: {message}', file=sys.stderr)
+        candidates = matches
     candidates = candidates[:args.limit or None]
     if args.json:
         _print_json([preview_meta(c.meta) for c in candidates])

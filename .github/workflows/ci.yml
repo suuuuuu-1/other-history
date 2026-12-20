@@ -22,5 +22,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Run unit tests
+        run: python -m unittest discover -s tests
       - name: Smoke-check the installed Skill entry point
         run: python skills/other-history/scripts/read_history.py sources --json
