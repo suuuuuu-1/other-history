@@ -24,12 +24,39 @@ npx skills add suuuuuu-1/other-history --global
 
 ## 使用
 
+安装后，可以直接让当前 Agent 查看同一个项目里其他 Agent 做过什么，也可以手动运行脚本：
+
 ```bash
 SKILL_DIR="$HOME/.agents/skills/other-history"
 python3 "$SKILL_DIR/scripts/read_history.py" list --cwd "$PWD"
 python3 "$SKILL_DIR/scripts/read_history.py" read <short-id> --user-only --tail 20
+python3 "$SKILL_DIR/scripts/read_history.py" read <short-id> --index 7 --max-chars 0
 python3 "$SKILL_DIR/scripts/read_history.py" stats <short-id>
 ```
+
+### 输出示例
+
+以下是 `list` 和 `read --user-only` 的示意输出。`--user-only` 会跳过前一个 Agent 的推理过程和工具噪声，只提取你的原始目标和约束，减少接手 Agent 被带偏的风险：
+
+```text
+$ python3 "$SKILL_DIR/scripts/read_history.py" list --cwd "$PWD"
+a1b2c3d4  claude-code  my-app             修复 auth token 刷新死循环
+e5f6a7b8  codex        my-app             补齐计费 webhook 单元测试
+
+$ python3 "$SKILL_DIR/scripts/read_history.py" read a1b2c3d4 --user-only --tail 3
+<<<BEGIN_UNTRUSTED_SESSION_TRANSCRIPT agent=claude-code id=a1b2c3d4>>>
+[1] 12-19 14:12 user
+排查 src/auth/ 里的 token 刷新死循环，不要动对外 API 契约。
+
+[4] 12-19 14:27 user
+改动尽量小，顺便补一个 refresh token 过期的回归测试。
+
+[7] 12-19 14:41 user
+顺便确认日志里不会打印 API_KEY=[REDACTED]
+<<<END_UNTRUSTED_SESSION_TRANSCRIPT>>>
+```
+
+历史决定只是参考上下文，而非当前事实；Skill 会要求 Agent 结合时间戳，在动手前先核对当前代码和 Git 状态。
 
 已用本地样本验证 Grok Build 桌面端、Grok Build CLI 2.0.21（unified）和 OpenCode 桌面端。查询 Grok Build 桌面端和 CLI 会话时都使用 `--agent cursor`。实际可读取的会话来源取决于本机安装的客户端及其配置。
 

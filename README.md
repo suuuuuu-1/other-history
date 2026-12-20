@@ -24,12 +24,39 @@ For a single project, use `--project` instead.
 
 ## Usage
 
+After installing, ask your agent to check what another agent did in the current repository, or call the script directly:
+
 ```bash
 SKILL_DIR="$HOME/.agents/skills/other-history"
 python3 "$SKILL_DIR/scripts/read_history.py" list --cwd "$PWD"
 python3 "$SKILL_DIR/scripts/read_history.py" read <short-id> --user-only --tail 20
+python3 "$SKILL_DIR/scripts/read_history.py" read <short-id> --index 7 --max-chars 0
 python3 "$SKILL_DIR/scripts/read_history.py" stats <short-id>
 ```
+
+### Example output
+
+Illustrative output from `list` and `read --user-only` (which skips assistant reasoning and tool noise so a new agent can pick up your original goals and constraints without inheriting a stuck rabbit hole):
+
+```text
+$ python3 "$SKILL_DIR/scripts/read_history.py" list --cwd "$PWD"
+a1b2c3d4  claude-code  my-app             Fix auth token refresh loop
+e5f6a7b8  codex        my-app             Add unit tests for billing webhook
+
+$ python3 "$SKILL_DIR/scripts/read_history.py" read a1b2c3d4 --user-only --tail 3
+<<<BEGIN_UNTRUSTED_SESSION_TRANSCRIPT agent=claude-code id=a1b2c3d4>>>
+[1] 12-19 14:12 user
+Debug the auth token refresh loop in src/auth/. Don't touch the public API contract.
+
+[4] 12-19 14:27 user
+Keep the fix minimal and add a regression test for expired refresh tokens.
+
+[7] 12-19 14:41 user
+Also make sure logs never include API_KEY=[REDACTED]
+<<<END_UNTRUSTED_SESSION_TRANSCRIPT>>>
+```
+
+Past decisions are historical context, not live truth — the Skill instructs agents to check timestamps and verify against the current code and Git state before acting.
 
 Local samples have been used to verify Grok Build Desktop, Grok Build CLI 2.0.21 (unified), and OpenCode Desktop. Both Grok sources are queried with `--agent cursor`. Available sources depend on the clients and configuration on the local machine.
 

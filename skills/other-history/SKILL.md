@@ -1,6 +1,6 @@
 ---
 name: other-history
-description: Read local Claude Code, Codex, Antigravity, Cursor/Grok Build, and OpenCode session history to resume work across agents, review statistics, and search past conversations.
+description: Read local Claude Code, Codex, Antigravity, Cursor/Grok Build, OpenCode, and DeepSeek Harness (dsh) session history to resume work across agents, review statistics, and search past conversations.
 ---
 
 # other-history
