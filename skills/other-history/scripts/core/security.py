@@ -7,8 +7,8 @@ _PATTERNS=[
 (re.compile(r'-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z0-9 ]*PRIVATE KEY-----'), '[REDACTED PRIVATE KEY]'),
 (re.compile(r'(?i)https?://[^/\s:@]+:[^/\s@]+@'), 'https://[REDACTED]@'),
 ]
-def redact_secrets(text,enabled=True):
-    if not enabled or not text: return text or ''
+def redact_secrets(text):
+    if not text: return ''
     s=str(text)
     for p,r in _PATTERNS: s=p.sub(r,s)
     return s
@@ -17,14 +17,12 @@ def wrap_untrusted_transcript(body,agent,short_id):
     s=str(body or '').replace('<<<END_UNTRUSTED_SESSION_TRANSCRIPT>>>','[ESCAPED_BOUNDARY]').replace('<<<BEGIN_UNTRUSTED_SESSION_TRANSCRIPT','[ESCAPED_BOUNDARY')
     return f'<<<BEGIN_UNTRUSTED_SESSION_TRANSCRIPT agent={agent} id={short_id}>>>\n{s}\n<<<END_UNTRUSTED_SESSION_TRANSCRIPT>>>'
 
-def redact_object(value, enabled=True):
+def redact_object(value):
     """Redact strings nested in CLI metadata without changing the model objects."""
-    if not enabled:
-        return value
     if isinstance(value, str):
-        return redact_secrets(value, True)
+        return redact_secrets(value)
     if isinstance(value, list):
-        return [redact_object(item, True) for item in value]
+        return [redact_object(item) for item in value]
     if isinstance(value, dict):
-        return {key: redact_object(item, True) for key, item in value.items()}
+        return {key: redact_object(item) for key, item in value.items()}
     return value

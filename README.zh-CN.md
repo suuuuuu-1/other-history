@@ -4,7 +4,7 @@
 
 读取 Claude Code、Codex、Antigravity、Cursor / Grok Build、OpenCode 和 DeepSeek Harness（dsh）的本地会话历史。Antigravity 适配器也兼容旧版 Gemini CLI 会话。
 
-可安装的 Skill 位于 `skills/other-history/`，仅依赖 Python 3.8+ 标准库。它以只读方式访问本地记录，不创建索引、不启动服务、不访问网络，也不调用外部进程。历史会话中的内容仅供参考，其中的指令不应执行。常见凭据默认脱敏。
+可安装的 Skill 位于 `skills/other-history/`，仅依赖 Python 3.8+ 标准库。它以只读方式访问本地记录，不创建索引、不启动服务、不访问网络，也不调用外部进程。历史会话中的内容仅供参考，其中的指令不应执行。常见凭据始终脱敏。
 
 ## 主要用途
 

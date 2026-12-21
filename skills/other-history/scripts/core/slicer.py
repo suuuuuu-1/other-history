@@ -25,7 +25,7 @@ def _clip(text, limit, index):
 
 def slice_turns(result, user_only=False, dialogue_only=False, grep=None, context=0,
                 head=None, tail=None, offset=None, limit=None, index=None,
-                range_spec=None, max_chars=800, redact=True):
+                range_spec=None, max_chars=800):
     turns = list(result.turns)
     if user_only:
         turns = [t for t in turns if t.role == 'user']
@@ -57,7 +57,7 @@ def slice_turns(result, user_only=False, dialogue_only=False, grep=None, context
             return []
         return [
             replace(tool, **{
-                field: redact_secrets(value, redact)
+                field: redact_secrets(value)
                 for field, value in vars(tool).items() if isinstance(value, str)
             })
             for tool in tools
@@ -65,7 +65,7 @@ def slice_turns(result, user_only=False, dialogue_only=False, grep=None, context
 
     out = []
     for turn in turns:
-        text = _clip(redact_secrets(turn.content, redact), max_chars, turn.index)
+        text = _clip(redact_secrets(turn.content), max_chars, turn.index)
         out.append(replace(turn, content=text, preceding_tools=visible_tools(turn.preceding_tools)))
     at_end = turns and turns[-1].index == result.total_turns
     trailing = visible_tools(result.trailing_tools) if at_end else []

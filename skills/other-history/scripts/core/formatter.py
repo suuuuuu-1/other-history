@@ -6,8 +6,8 @@ def _clip(value):
     return line if len(line) <= 120 else line[:117] + '...'
 
 
-def preview_meta(meta, redact=True):
-    data = redact_object(meta.to_dict(), redact)
+def preview_meta(meta):
+    data = redact_object(meta.to_dict())
     for key in ('title', 'project_name', 'first_user_msg', 'last_user_msg'):
         if data[key] is not None:
             data[key] = _clip(data[key])

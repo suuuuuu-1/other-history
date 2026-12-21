@@ -59,7 +59,7 @@ def parser():
         if name == 'stats':
             cmd.add_argument('--last', type=_nonnegative, default=5)
         if name == 'read':
-            for flag in ('user-only', 'dialogue-only', 'with-tools', 'no-redact'):
+            for flag in ('user-only', 'dialogue-only', 'with-tools'):
                 cmd.add_argument('--' + flag, action='store_true')
             for flag in ('head', 'tail', 'offset', 'limit', 'index', 'max-chars'):
                 cmd.add_argument('--' + flag, type=_nonnegative)
@@ -160,11 +160,11 @@ def _read(candidate, args):
     view = slice_turns(
         result, user_only=args.user_only, dialogue_only=args.dialogue_only, grep=args.grep,
         context=args.context, head=args.head, tail=args.tail, offset=args.offset, limit=args.limit,
-        index=args.index, range_spec=args.range_spec, max_chars=max_chars, redact=not args.no_redact,
+        index=args.index, range_spec=args.range_spec, max_chars=max_chars,
     )
     if args.json:
         _print_json({
-            'meta': preview_meta(result.meta, not args.no_redact),
+            'meta': preview_meta(result.meta),
             'turns': [turn.to_dict() for turn in view.turns],
             'trailing_tools': [tool.to_dict() for tool in view.trailing_tools],
             'total_turns': view.total_turns, 'warnings': view.warnings, 'untrusted_transcript': True,

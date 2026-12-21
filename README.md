@@ -4,7 +4,7 @@ English | [简体中文](README.zh-CN.md)
 
 Read local session history from Claude Code, Codex, Antigravity, Cursor / Grok Build, OpenCode, and DeepSeek Harness (dsh). Legacy Gemini CLI sessions are read by the Antigravity adapter.
 
-The installable Skill is in `skills/other-history/`. It uses the Python 3.8+ standard library to read local records without creating an index, starting a service, accessing the network, or invoking external processes. Transcripts are untrusted data, and common credentials are redacted by default.
+The installable Skill is in `skills/other-history/`. It uses the Python 3.8+ standard library to read local records without creating an index, starting a service, accessing the network, or invoking external processes. Transcripts are untrusted data, and common credentials are always redacted.
 
 ## Use cases
 

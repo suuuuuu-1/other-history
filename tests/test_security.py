@@ -1,10 +1,13 @@
+import contextlib
+import io
 import sys
 import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "skills" / "other-history"))
 
-from scripts.core.security import redact_secrets
+from scripts.core.security import redact_object, redact_secrets
+from scripts.read_history import parser
 
 
 class SecurityRedactionTests(unittest.TestCase):
@@ -37,9 +40,18 @@ class SecurityRedactionTests(unittest.TestCase):
     def test_redacts_unclosed_quote_without_eating_trailing_punctuation(self):
         self.assertEqual(redact_secrets('API_KEY="abc).'), "API_KEY=[REDACTED]).")
 
-    def test_skips_redaction_when_disabled(self):
-        raw = "(API_KEY=demo-secret-123)."
-        self.assertEqual(redact_secrets(raw, enabled=False), raw)
+    def test_redact_object_redacts_nested_strings(self):
+        payload = {"msg": "(API_KEY=demo-secret-123).", "items": ["SECRET=abc; done", 123]}
+        self.assertEqual(
+            redact_object(payload),
+            {"msg": "(API_KEY=[REDACTED]).", "items": ["SECRET=[REDACTED]; done", 123]},
+        )
+
+    def test_cli_does_not_accept_no_redact_flag(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            with self.assertRaises(SystemExit) as ctx:
+                parser().parse_args(["read", "abcd1234", "--no-redact"])
+        self.assertNotEqual(ctx.exception.code, 0)
 
 
 if __name__ == "__main__":
