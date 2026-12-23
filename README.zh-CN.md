@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/github/license/suuuuuu-1/other-history?style=flat-square)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/suuuuuu-1/other-history?style=flat-square&logo=github)](https://github.com/suuuuuu-1/other-history/stargazers)
 
-[English](README.md) | 简体中文
+<a href="README.md"><kbd>English</kbd></a> <strong><kbd>简体中文</kbd></strong>
 
 读取 Claude Code、Codex、Antigravity、Cursor / Grok Build、OpenCode 和 DeepSeek Harness（dsh）的本地会话历史。Antigravity 适配器也兼容旧版 Gemini CLI 会话。
 

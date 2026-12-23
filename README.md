@@ -7,7 +7,7 @@
 [![License: MIT](https://img.shields.io/github/license/suuuuuu-1/other-history?style=flat-square)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/suuuuuu-1/other-history?style=flat-square&logo=github)](https://github.com/suuuuuu-1/other-history/stargazers)
 
-English | [简体中文](README.zh-CN.md)
+<strong><kbd>English</kbd></strong> <a href="README.zh-CN.md"><kbd>简体中文</kbd></a>
 
 Read local session history from Claude Code, Codex, Antigravity, Cursor / Grok Build, OpenCode, and DeepSeek Harness (dsh). Legacy Gemini CLI sessions are read by the Antigravity adapter.
 
