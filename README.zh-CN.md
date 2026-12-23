@@ -1,5 +1,12 @@
 # other-history
 
+[![validate](https://img.shields.io/github/actions/workflow/status/suuuuuu-1/other-history/ci.yml?style=flat-square&label=validate)](https://github.com/suuuuuu-1/other-history/actions/workflows/ci.yml)
+[![Skills Directory](https://www.skillsdirectory.com/api/skills/suuuuuu-1-other-history/badge)](https://www.skillsdirectory.com/skills/suuuuuu-1-other-history)
+[![Listed on Awesome DSH Skills](https://code.jiangshu.ai/awesome-dsh-skills/badge.svg)](https://github.com/yzfly/awesome-dsh-skills)
+[![Python 3.8+](https://img.shields.io/badge/python-3.8%2B-blue?style=flat-square)](skills/other-history/scripts/read_history.py)
+[![License: MIT](https://img.shields.io/github/license/suuuuuu-1/other-history?style=flat-square)](LICENSE)
+[![GitHub Stars](https://img.shields.io/github/stars/suuuuuu-1/other-history?style=flat-square&logo=github)](https://github.com/suuuuuu-1/other-history/stargazers)
+
 [English](README.md) | 简体中文
 
 读取 Claude Code、Codex、Antigravity、Cursor / Grok Build、OpenCode 和 DeepSeek Harness（dsh）的本地会话历史。Antigravity 适配器也兼容旧版 Gemini CLI 会话。
